@@ -1,0 +1,470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRADELAB AI Market Analyser</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e19;color:#edf4ff;font-family:Arial,sans-serif}
+header{padding:18px;background:#111d30;border-bottom:1px solid #263b55}
+.logo{font-size:25px;font-weight:bold;color:#31dfa2}
+header p,.muted{color:#91a5bd;font-size:12px}
+main{max-width:1100px;margin:auto;padding:14px}
+.card{background:#111e30;border:1px solid #293b53;border-radius:13px;padding:15px;margin-bottom:13px}
+h3{font-size:15px;margin:0 0 14px}
+label{display:block;color:#9eb1c9;font-size:12px;margin:10px 0 6px}
+select,button{width:100%;padding:13px;border-radius:8px;background:#1b2a40;color:white;border:1px solid #3a506c}
+button{cursor:pointer;font-weight:bold}
+button.primary{background:#17bd87;color:#061a13;border:0;margin-top:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#1a2a40;border-radius:9px;padding:12px;overflow-wrap:anywhere}
+.stat small{display:block;color:#9aacc2;font-size:11px;margin-bottom:7px}
+.stat strong{font-size:16px}
+.signal{text-align:center;padding:23px}
+.signal h1{font-size:40px;margin:8px}
+.buy h1{color:#32e5a0}.sell h1{color:#ff6475}.wait h1{color:#ffca58}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #293b53}
+th{color:#9aacc2}
+canvas{width:100%;height:250px;display:block}
+.status{font-size:12px;color:#ffca58;line-height:1.5}
+.pattern{padding:9px 0;border-bottom:1px solid #293b53;font-size:13px}
+.good{color:#31dfa2}.bad{color:#ff6475}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}.selectors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">TRADELAB ⚡</div>
+ <p>REAL MARKET DATA | CANDLESTICK PATTERN ANALYSER</p>
+</header>
+<main>
+
+<section class="card">
+ <h3>📊 Market Selection</h3>
+ <div class="selectors">
+  <div>
+   <label>Market</label>
+   <select id="market">
+    <option value="forex">Forex</option>
+    <option value="crypto">Crypto</option>
+    <option value="gold">Gold</option>
+   </select>
+  </div>
+  <div>
+   <label>Asset</label>
+   <select id="asset"></select>
+  </div>
+  <div>
+   <label>Timeframe</label>
+   <select id="tf">
+    <option value="1m">1 Minute</option>
+    <option value="5m">5 Minutes</option>
+    <option value="15m">15 Minutes</option>
+    <option value="30m">30 Minutes</option>
+    <option value="1h">1 Hour</option>
+    <option value="4h">4 Hours</option>
+    <option value="1d">1 Day</option>
+   </select>
+  </div>
+  <div>
+   <label>Platform</label>
+   <select id="platform">
+    <option value="regular">Regular Market</option>
+    <option value="pocket">Pocket Option - Regular</option>
+    <option value="otc">Pocket Option - OTC</option>
+   </select>
+  </div>
+ </div>
+ <button class="primary" id="run" onclick="analyse()">⚡ ANALYSE LIVE MARKET</button>
+ <p class="status" id="status">Not connected. Press Analyse to load data.</p>
+</section>
+
+<section class="card signal wait" id="signalBox">
+ <p>YOUR TRADING SIGNAL</p>
+ <h1 id="signal">WAIT</h1>
+ <div id="score">-- / 100</div>
+ <p id="reason">Waiting for market data.</p>
+</section>
+
+<section class="grid">
+ <div class="stat"><small>MARKET PRICE</small><strong id="price">--</strong></div>
+ <div class="stat"><small>STOP LOSS (ATR ESTIMATE)</small><strong id="sl">--</strong></div>
+ <div class="stat"><small>TARGET (ATR ESTIMATE)</small><strong id="tp">--</strong></div>
+ <div class="stat"><small>TREND</small><strong id="trend">--</strong></div>
+</section>
+
+<section class="card">
+ <h3>📈 Actual Market Candles</h3>
+ <canvas id="chart" width="1000" height="350"></canvas>
+ <p class="muted" id="chartInfo">No candles loaded.</p>
+</section>
+
+<section class="card">
+ <h3>Technical Indicators</h3>
+ <table>
+ <thead><tr><th>Indicator</th><th>Value</th><th>Reading</th></tr></thead>
+ <tbody>
+ <tr><td>RSI 14</td><td id="rsi">--</td><td id="rsiRead">--</td></tr>
+ <tr><td>EMA 9</td><td id="e9">--</td><td id="e9Read">--</td></tr>
+ <tr><td>EMA 20</td><td id="e20">--</td><td id="e20Read">--</td></tr>
+ <tr><td>EMA 50</td><td id="e50">--</td><td>Trend</td></tr>
+ <tr><td>MACD</td><td id="macd">--</td><td id="macdRead">--</td></tr>
+ <tr><td>Bollinger Bands</td><td id="bb">--</td><td id="bbRead">--</td></tr>
+ <tr><td>ATR 14</td><td id="atr">--</td><td>Volatility</td></tr>
+ </tbody>
+ </table>
+</section>
+
+<section class="card">
+ <h3>🕯️ Candlestick Pattern Scanner</h3>
+ <div id="patterns" class="muted">Waiting for candles...</div>
+</section>
+
+<section class="card">
+ <h3>🧠 Strategy Confirmation</h3>
+ <table><thead><tr><th>Strategy</th><th>Direction</th></tr></thead>
+ <tbody id="strategies"></tbody></table>
+</section>
+
+<section class="card">
+ <h3>📋 Signal History</h3>
+ <div id="history" class="muted">No analysis yet.</div>
+</section>
+
+<section class="card">
+ <h3>⚠️ Data Information</h3>
+ <p class="muted">
+ This website uses an external market-data feed. Its prices may differ
+ from your trading broker. OTC is not connected. Signals are technical
+ analysis only, not guaranteed predictions or financial advice.
+ Test with a demo account before considering real trades.
+ </p>
+</section>
+</main>
+
+<script>
+"use strict";
+
+const API="https://biquote.io/api";
+
+const ASSETS={
+ forex:[["EUR/USD","EURUSD"],["GBP/USD","GBPUSD"],
+ ["USD/JPY","USDJPY"],["AUD/USD","AUDUSD"],
+ ["USD/CHF","USDCHF"],["USD/CAD","USDCAD"]],
+ crypto:[["BTC/USD","BTCUSD"],["ETH/USD","ETHUSD"],
+ ["XRP/USD","XRPUSD"]],
+ gold:[["Gold/USD","XAUUSD"]]
+};
+
+const SECONDS={
+ "1m":60,"5m":300,"15m":900,"30m":1800,
+ "1h":3600,"4h":14400,"1d":86400
+};
+
+let bars=[];
+let lastKey="";
+let history=[];
+
+const el=id=>document.getElementById(id);
+
+function setStatus(s){el("status").textContent=s}
+
+function setSignal(s,reason,score="--"){
+ el("signal").textContent=s;
+ el("score").textContent=score;
+ el("reason").textContent=reason;
+ el("signalBox").className="card signal "+s.toLowerCase();
+}
+
+function reset(){
+ bars=[];
+ setSignal("WAIT","Waiting for verified market data.");
+ ["price","sl","tp","trend","rsi","e9","e20","e50",
+ "macd","bb","atr","rsiRead","e9Read","e20Read",
+ "macdRead","bbRead"].forEach(id=>el(id).textContent="--");
+ el("patterns").textContent="Waiting for candles...";
+ el("strategies").innerHTML="";
+ el("chartInfo").textContent="No candles loaded.";
+ draw();
+}
+
+function updateAssets(){
+ const list=ASSETS[el("market").value];
+ el("asset").innerHTML=list.map(a=>
+ `<option value="${a[1]}">${a[0]}</option>`).join("");
+ reset();
+}
+el("market").addEventListener("change",updateAssets);
+updateAssets();
+
+async function getJSON(url){
+ const r=await fetch(url,{cache:"no-store"});
+ if(!r.ok)throw Error("Provider HTTP "+r.status);
+ return r.json();
+}
+
+function ema(a,n){
+ if(a.length<n)return NaN;
+ let v=a.slice(0,n).reduce((x,y)=>x+y,0)/n;
+ const k=2/(n+1);
+ for(let i=n;i<a.length;i++)v=a[i]*k+v*(1-k);
+ return v;
+}
+
+function rsi(a,n=14){
+ if(a.length<=n)return NaN;
+ let gain=0,loss=0;
+ for(let i=1;i<=n;i++){
+  const d=a[i]-a[i-1];
+  gain+=Math.max(d,0);
+  loss+=Math.max(-d,0);
+ }
+ let ag=gain/n,al=loss/n;
+ for(let i=n+1;i<a.length;i++){
+  const d=a[i]-a[i-1];
+  ag=(ag*(n-1)+Math.max(d,0))/n;
+  al=(al*(n-1)+Math.max(-d,0))/n;
+ }
+ return al===0?100:100-100/(1+ag/al);
+}
+
+function bands(a,n=20){
+ const x=a.slice(-n);
+ const mean=x.reduce((s,v)=>s+v,0)/n;
+ const sd=Math.sqrt(x.reduce((s,v)=>s+(v-mean)**2,0)/n);
+ return {mid:mean,upper:mean+2*sd,lower:mean-2*sd};
+}
+
+function atr(a,n=14){
+ let tr=[];
+ for(let i=1;i<a.length;i++){
+  const c=a[i],p=a[i-1];
+  tr.push(Math.max(c.high-c.low,
+  Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
+ }
+ return tr.slice(-n).reduce((s,v)=>s+v,0)/n;
+}
+
+function shape(c){
+ return {
+  body:Math.abs(c.close-c.open),
+  range:c.high-c.low,
+  upper:c.high-Math.max(c.open,c.close),
+  lower:Math.min(c.open,c.close)-c.low,
+  bull:c.close>c.open,
+  bear:c.close<c.open
+ };
+}
+
+function patterns(a){
+ const n=a.length;
+ const x=a[n-3],y=a[n-2],z=a[n-1];
+ const X=shape(x),Y=shape(y),Z=shape(z);
+ const found=[];
+
+ if(Y.bear&&Z.bull&&z.open<=y.close&&
+ z.close>=y.open&&Z.body>Y.body)
+ found.push(["Bullish Engulfing","BUY"]);
+
+ if(Y.bull&&Z.bear&&z.open>=y.close&&
+ z.close<=y.open&&Z.body>Y.body)
+ found.push(["Bearish Engulfing","SELL"]);
+
+ if(Z.body>0&&Z.lower>=2*Z.body&&
+ Z.upper<=Z.body)
+ found.push(["Hammer","BUY"]);
+
+ if(Z.body>0&&Z.upper>=2*Z.body&&
+ Z.lower<=Z.body)
+ found.push(["Shooting Star","SELL"]);
+
+ if(Z.range>0&&Z.body/Z.range<=0.1)
+ found.push(["Doji","NEUTRAL"]);
+
+ if(X.bear&&Y.range>0&&Y.body/Y.range<0.35&&
+ Z.bull&&z.close>(x.open+x.close)/2)
+ found.push(["Morning Star","BUY"]);
+
+ if(X.bull&&Y.range>0&&Y.body/Y.range<0.35&&
+ Z.bear&&z.close<(x.open+x.close)/2)
+ found.push(["Evening Star","SELL"]);
+
+ if(!found.length)found.push(["No listed pattern confirmed","NEUTRAL"]);
+ return found;
+}
+
+function draw(){
+ const c=el("chart"),ctx=c.getContext("2d");
+ ctx.clearRect(0,0,c.width,c.height);
+ if(!bars.length)return;
+ const lo=Math.min(...bars.map(x=>x.low));
+ const hi=Math.max(...bars.map(x=>x.high));
+ const pad=(hi-lo)*0.08||1;
+ const min=lo-pad,max=hi+pad;
+ const y=v=>c.height-20-(v-min)/(max-min)*(c.height-40);
+ const step=c.width/bars.length;
+ const bw=Math.max(2,step*.6);
+ ctx.strokeStyle="#263b55";
+ for(let i=1;i<5;i++){
+  ctx.beginPath();ctx.moveTo(0,i*c.height/5);
+  ctx.lineTo(c.width,i*c.height/5);ctx.stroke();
+ }
+ bars.forEach((b,i)=>{
+  const x=i*step+step/2;
+  const color=b.close>=b.open?"#2cdda0":"#ff6475";
+  ctx.strokeStyle=color;ctx.fillStyle=color;
+  ctx.beginPath();ctx.moveTo(x,y(b.high));
+  ctx.lineTo(x,y(b.low));ctx.stroke();
+  const top=y(Math.max(b.open,b.close));
+  const bottom=y(Math.min(b.open,b.close));
+  ctx.fillRect(x-bw/2,top,bw,Math.max(1,bottom-top));
+ });
+}
+
+function digits(s){
+ if(s==="USDJPY")return 3;
+ if(["BTCUSD","ETHUSD","XRPUSD","XAUUSD"].includes(s))return 2;
+ return 5;
+}
+
+function analyseIndicators(symbol,tf){
+ const close=bars.map(b=>b.close);
+ const last=bars[bars.length-1];
+ const price=last.close;
+ const e9=ema(close,9),e20=ema(close,20),e50=ema(close,50);
+ const r=rsi(close),m=ema(close,12)-ema(close,26);
+ const previous=ema(close.slice(0,-1),12)-ema(close.slice(0,-1),26);
+ const bb=bands(close),a=atr(bars);
+ const pat=patterns(bars);
+ const bullPattern=pat.some(p=>p[1]==="BUY");
+ const bearPattern=pat.some(p=>p[1]==="SELL");
+ let bull=0,bear=0,rows=[];
+
+ function add(name,b,bad){
+  const d=b?"BULLISH":bad?"BEARISH":"NEUTRAL";
+  if(b)bull++;if(bad)bear++;
+  rows.push([name,d]);
+ }
+
+ add("EMA 9 / EMA 20",e9>e20,e9<e20);
+ add("Price / EMA 50",price>e50,price<e50);
+ add("RSI",r>52&&r<70,r<48&&r>30);
+ add("MACD",m>0&&m>=previous,m<0&&m<=previous);
+ add("Recent momentum",price>close[close.length-6],price<close[close.length-6]);
+ add("Candlestick pattern",bullPattern,bearPattern);
+ add("Bollinger middle",price>bb.mid,price<bb.mid);
+
+ let signal="WAIT";
+ if(bull>=5&&bull-bear>=3&&bullPattern&&!bearPattern)signal="BUY";
+ if(bear>=5&&bear-bull>=3&&bearPattern&&!bullPattern)signal="SELL";
+
+ const score=Math.round(Math.max(bull,bear)/7*100);
+ const d=digits(symbol);
+
+ el("price").textContent=price.toFixed(d);
+ el("trend").textContent=e9>e20?"BULLISH":e9<e20?"BEARISH":"SIDEWAYS";
+ el("rsi").textContent=r.toFixed(2);
+ el("rsiRead").textContent=r>=70?"Overbought":r<=30?"Oversold":"Neutral";
+ el("e9").textContent=e9.toFixed(d);
+ el("e20").textContent=e20.toFixed(d);
+ el("e50").textContent=e50.toFixed(d);
+ el("e9Read").textContent=e9>e20?"Above EMA20":"Below EMA20";
+ el("e20Read").textContent=e9>e20?"Bullish":"Bearish";
+ el("macd").textContent=m.toFixed(d);
+ el("macdRead").textContent=m>0?"Positive":"Negative";
+ el("bb").textContent=bb.lower.toFixed(d)+" / "+bb.upper.toFixed(d);
+ el("bbRead").textContent=price>bb.upper?"Above band":
+ price<bb.lower?"Below band":"Within bands";
+ el("atr").textContent=a.toFixed(d);
+
+ el("patterns").innerHTML=pat.map(p=>
+ `<div class="pattern">${p[0]} — <b>${p[1]}</b></div>`).join("");
+ el("strategies").innerHTML=rows.map(row=>
+ `<tr><td>${row[0]}</td><td>${row[1]}</td></tr>`).join("");
+
+ if(signal==="WAIT"){
+  setSignal("WAIT",`${bull} bullish / ${bear} bearish confirmations. Conditions are not aligned.`,score+" / 100 agreement");
+  el("sl").textContent="--";el("tp").textContent="--";
+ }else{
+  el("sl").textContent=(signal==="BUY"?price-1.5*a:price+1.5*a).toFixed(d);
+  el("tp").textContent=(signal==="BUY"?price+3*a:price-3*a).toFixed(d);
+  setSignal(signal,`${bull} bullish / ${bear} bearish confirmations. Matching pattern detected.`,score+" / 100 agreement");
+ }
+
+ draw();
+ const key=symbol+"|"+tf+"|"+last.openTime+"|"+signal;
+ if(key!==lastKey){
+  lastKey=key;
+  history.unshift(`${new Date().toLocaleTimeString()} | ${symbol} | ${signal} | ${price.toFixed(d)}`);
+  history=history.slice(0,12);
+  el("history").innerHTML=history.map(x=>
+   `<div class="pattern">${x}</div>`).join("");
+ }
+}
+
+async function analyse(){
+ const symbol=el("asset").value;
+ const tf=el("tf").value;
+ const platform=el("platform").value;
+ const btn=el("run");
+
+ if(platform==="otc"){
+  reset();
+  setStatus("OTC NOT CONNECTED. No verified Pocket Option OTC feed is configured.");
+  setSignal("WAIT","Ordinary Forex/Crypto prices are not Pocket Option OTC prices.");
+  return;
+ }
+
+ btn.disabled=true;btn.textContent="LOADING MARKET DATA...";
+ reset();setStatus("Connecting to live market feed...");
+
+ try{
+  const [q,data]=await Promise.all([
+   getJSON(`${API}/${symbol}?allowStale=false`),
+   getJSON(`${API}/${symbol}/ohlc?interval=${tf}&limit=150`)
+  ]);
+
+  if(!Array.isArray(data.bars))throw Error("OHLC candle list missing.");
+  if(!Number.isFinite(Number(q.mid)))throw Error("Live quote missing.");
+
+  const quoteTime=Date.parse(q.timestamp);
+  const age=(Date.now()-quoteTime)/1000;
+  if(!Number.isFinite(age)||age>300||age< -60)
+   throw Error("Quote is stale or timestamp invalid.");
+
+  if(q.marketState==="closed")
+   throw Error("Market is closed. No fresh signal.");
+
+  bars=data.bars.filter(b=>!b.isOpen).map(b=>({
+   openTime:b.openTime,open:Number(b.open),
+   high:Number(b.high),low:Number(b.low),close:Number(b.close)
+  })).filter(b=>[b.open,b.high,b.low,b.close].every(Number.isFinite))
+    .sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+
+  if(bars.length<60)throw Error("Not enough closed candles. Need 60.");
+
+  const last=bars[bars.length-1];
+  const candleAge=(Date.now()-Date.parse(last.openTime))/1000;
+  if(!Number.isFinite(candleAge)||candleAge>SECONDS[tf]*2+120)
+   throw Error("Latest candle is too old.");
+
+  analyseIndicators(symbol,tf);
+  el("chartInfo").textContent=
+   `${bars.length} closed candles | Latest candle: ${last.openTime} | Quote source: ${q.source||"Provider"}`;
+
+  setStatus(`LIVE DATA OK | ${symbol} | ${tf} | ${q.source||"Provider"} | Quote age ${Math.round(age)} seconds | ${platform==="pocket"?"Pocket Option regular reference":"Regular market"}`);
+ }catch(e){
+  console.error(e);reset();
+  setStatus("DATA ERROR: "+e.message);
+  setSignal("WAIT","No verified fresh data. No signal generated.");
+ }finally{
+  btn.disabled=false;btn.textContent="⚡ ANALYSE LIVE MARKET";
+ }
+}
+</script>
+</body>
+   </html>
+     
